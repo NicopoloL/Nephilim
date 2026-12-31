@@ -106,6 +106,13 @@ public class NefilimEntity extends Mob implements GeoEntity, PlayerRideableJumpi
     }
 
     @Override
+    public Vec3 getPassengerRidingPosition(Entity passenger) {
+        Vec3 attachment = super.getPassengerRidingPosition(passenger);
+        // Move the rider's camera toward the front of the head instead of inside the model.
+        return attachment.add(getLookAngle().scale(0.45D));
+    }
+
+    @Override
     public Player getControllingPassenger() {
         return getFirstPassenger() instanceof Player player ? player : null;
     }
