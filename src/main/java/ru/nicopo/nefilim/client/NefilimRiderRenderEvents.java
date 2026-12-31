@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -22,7 +23,14 @@ public final class NefilimRiderRenderEvents {
 
     @SubscribeEvent
     public static void onRenderPlayer(RenderPlayerEvent.Pre event) {
-        Player player = event.getEntity();
+        if (Minecraft.getInstance().level == null) {
+            return;
+        }
+
+        Entity renderedEntity = Minecraft.getInstance().level.getEntity(event.getRenderState().id);
+        if (!(renderedEntity instanceof Player player)) {
+            return;
+        }
 
         if (!(player.getVehicle() instanceof NefilimEntity)) {
             MOUNT_START_TICKS.remove(player.getUUID());
@@ -43,8 +51,6 @@ public final class NefilimRiderRenderEvents {
             return;
         }
 
-        // During the first half-second the player moves down into the Nephilim
-        // and gradually shrinks; after that the player is no longer rendered.
         event.getPoseStack().translate(0.0D, -1.65D * progress, 0.0D);
         float scale = 1.0F - progress;
         event.getPoseStack().scale(scale, scale, scale);
