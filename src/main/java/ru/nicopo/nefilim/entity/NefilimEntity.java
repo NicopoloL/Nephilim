@@ -10,6 +10,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
@@ -34,6 +36,7 @@ public class NefilimEntity extends Mob implements GeoEntity, PlayerRideableJumpi
 
     private int jumpCooldown;
     private int attackCooldown;
+    private int mountEffectTicks;
 
     public NefilimEntity(EntityType<? extends Mob> type, Level level) {
         super(type, level);
@@ -73,6 +76,24 @@ public class NefilimEntity extends Mob implements GeoEntity, PlayerRideableJumpi
         super.tick();
         if (jumpCooldown > 0) jumpCooldown--;
         if (attackCooldown > 0) attackCooldown--;
+        if (!level().isClientSide && mountEffectTicks > 0) {
+            spawnMountSpiral();
+            mountEffectTicks--;
+        }
+    }
+
+    private void spawnMountSpiral() {
+        if (!(level() instanceof ServerLevel serverLevel)) return;
+
+        float progress = (20 - mountEffectTicks) / 20.0F;
+        double angleBase = progress * Math.PI * 4.0D;
+        double y = getY() + 1.85D + (progress - 0.5D) * 2.2D;
+        for (int band = 0; band < 5; band++) {
+            double angle = angleBase + band * (Math.PI * 2.0D / 5.0D);
+            double x = getX() + Math.cos(angle) * 0.62D;
+            double z = getZ() + Math.sin(angle) * 0.62D;
+            serverLevel.sendParticles(ParticleTypes.END_ROD, x, y, z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        }
     }
 
     @Override
@@ -95,6 +116,7 @@ public class NefilimEntity extends Mob implements GeoEntity, PlayerRideableJumpi
             setYRot(player.getYRot());
             yRotO = getYRot();
             triggerAnim("movement", "teleport");
+            mountEffectTicks = 20;
         }
 
         return InteractionResult.SUCCESS;
