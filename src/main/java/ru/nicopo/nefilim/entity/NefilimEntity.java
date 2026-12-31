@@ -2,8 +2,11 @@ package ru.nicopo.nefilim.entity;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PlayerRideableJumping;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -17,11 +20,20 @@ import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class NefilimEntity extends Mob implements GeoEntity {
+public class NefilimEntity extends Mob implements GeoEntity, PlayerRideableJumping {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     private static final RawAnimation WALK =
             RawAnimation.begin().thenLoop("animation.nefilim.walk");
+    private static final RawAnimation ATTACK =
+            RawAnimation.begin().thenPlay("animation.nefilim.attack");
+    private static final RawAnimation JUMP =
+            RawAnimation.begin().thenPlay("animation.nefilim.jump");
+    private static final RawAnimation TELEPORT =
+            RawAnimation.begin().thenPlay("animation.nefilim.teleport");
+
+    private int jumpCooldown;
+    private int attackCooldown;
 
     public NefilimEntity(EntityType<? extends Mob> type, Level level) {
         super(type, level);
@@ -39,15 +51,28 @@ public class NefilimEntity extends Mob implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "movement", 3,
-                state -> getDeltaMovement().horizontalDistanceSqr() > 1.0E-4
-                        ? state.setAndContinue(WALK)
-                        : PlayState.STOP));
+        AnimationController<NefilimEntity> movement =
+                new AnimationController<>(this, "movement", 3,
+                        state -> getDeltaMovement().horizontalDistanceSqr() > 1.0E-4
+                                ? state.setAndContinue(WALK)
+                                : PlayState.STOP);
+
+        movement.triggerableAnim("attack", ATTACK);
+        movement.triggerableAnim("jump", JUMP);
+        movement.triggerableAnim("teleport", TELEPORT);
+        controllers.add(movement);
     }
 
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return cache;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (jumpCooldown > 0) jumpCooldown--;
+        if (attackCooldown > 0) attackCooldown--;
     }
 
     @Override
@@ -69,13 +94,14 @@ public class NefilimEntity extends Mob implements GeoEntity {
             player.startRiding(this);
             setYRot(player.getYRot());
             yRotO = getYRot();
+            triggerAnim("movement", "teleport");
         }
 
         return InteractionResult.SUCCESS;
     }
 
     @Override
-    protected boolean canAddPassenger(net.minecraft.world.entity.Entity passenger) {
+    protected boolean canAddPassenger(Entity passenger) {
         return getPassengers().isEmpty() && super.canAddPassenger(passenger);
     }
 
@@ -96,21 +122,54 @@ public class NefilimEntity extends Mob implements GeoEntity {
 
             float forward = rider.zza;
             float strafe = rider.xxa;
-            if (forward < 0.0F) {
-                forward *= 0.35F;
-            }
+            if (forward < 0.0F) forward *= 0.35F;
 
             float speed = (float) getAttributeValue(Attributes.MOVEMENT_SPEED);
-            if (rider.isSprinting()) {
-                speed *= 1.45F;
-            }
+            if (rider.isSprinting()) speed *= 1.45F;
             setSpeed(speed);
-
             super.travel(new Vec3(strafe, travelVector.y, forward));
             return;
         }
-
         super.travel(travelVector);
+    }
+
+    @Override
+    public boolean canJump() {
+        return isAlive() && onGround() && jumpCooldown == 0;
+    }
+
+    @Override
+    public void handleStartJump(int jumpPower) {
+        // The jump is applied by onPlayerJump when the rider releases the jump key.
+    }
+
+    @Override
+    public void handleStopJump() {
+        // No additional state is required between jump presses.
+    }
+
+    @Override
+    public void onPlayerJump(int jumpPower) {
+        if (!canJump()) return;
+        float strength = 0.42F + (Math.min(jumpPower, 100) / 100.0F) * 0.38F;
+        Vec3 motion = getDeltaMovement();
+        setDeltaMovement(motion.x, strength, motion.z);
+        hasImpulse = true;
+        setOnGround(false);
+        jumpCooldown = 12;
+        triggerAnim("movement", "jump");
+    }
+
+    public void riderAttack(Entity target) {
+        if (level().isClientSide || attackCooldown > 0 || !(target instanceof LivingEntity living)
+                || !living.isAlive() || target == this || target == getControllingPassenger()
+                || distanceTo(target) > 4.8F) {
+            return;
+        }
+
+        triggerAnim("movement", "attack");
+        doHurtTarget(living);
+        attackCooldown = 18;
     }
 
     @Override
