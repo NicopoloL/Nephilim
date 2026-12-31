@@ -22,7 +22,7 @@ public class NefilimSpawnerItem extends Item {
         }
 
         BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
-        NefilimEntity robot = ModEntities.NEFILIM.get().create(level, EntitySpawnReason.SPAWN_ITEM);
+        NefilimEntity robot = ModEntities.NEFILIM.get().create(level, EntitySpawnReason.SPAWN_ITEM_USE);
         if (robot == null) {
             return InteractionResult.FAIL;
         }
