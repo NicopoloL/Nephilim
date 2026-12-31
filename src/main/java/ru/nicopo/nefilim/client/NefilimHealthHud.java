@@ -7,12 +7,24 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import ru.nicopo.nefilim.NefilimMod;
 import ru.nicopo.nefilim.entity.NefilimEntity;
 
 @EventBusSubscriber(modid = NefilimMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public final class NefilimHealthHud {
     private NefilimHealthHud() {}
+
+    @SubscribeEvent
+    public static void hideVanillaVehicleHealth(RenderGuiLayerEvent.Pre event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        Player player = minecraft.player;
+        if (player != null && player.getVehicle() instanceof NefilimEntity
+                && event.getName().equals(VanillaGuiLayers.VEHICLE_HEALTH)) {
+            event.setCanceled(true);
+        }
+    }
 
     @SubscribeEvent
     public static void renderHealth(RenderGuiEvent.Post event) {
