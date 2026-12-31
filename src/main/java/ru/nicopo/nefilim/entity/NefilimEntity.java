@@ -197,7 +197,9 @@ public class NefilimEntity extends Mob implements GeoEntity, PlayerRideableJumpi
         }
 
         triggerAnim("movement", "attack");
-        doHurtTarget(living);
+        if (level() instanceof ServerLevel serverLevel) {
+            doHurtTarget(serverLevel, living);
+        }
         attackCooldown = 18;
     }
 
