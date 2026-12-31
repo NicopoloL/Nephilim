@@ -25,5 +25,6 @@ repositories {
 }
 
 dependencies {
+    implementation 'software.bernie.geckolib:geckolib-common-1.21.4:4.8.5'
     implementation 'software.bernie.geckolib:geckolib-neoforge-1.21.4:4.8.5'
 }
