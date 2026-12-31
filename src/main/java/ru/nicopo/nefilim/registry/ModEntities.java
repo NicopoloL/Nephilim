@@ -18,7 +18,7 @@ public final class ModEntities {
             ENTITY_TYPES.register("nefilim", () -> EntityType.Builder
                     .of(NefilimEntity::new, MobCategory.MISC)
                     .sized(1.15f, 4.0f)
-                    .passengerAttachments(3.35f)
+                    .passengerAttachments(1.85f)
                     .clientTrackingRange(12)
                     .build(ResourceKey.create(
                             Registries.ENTITY_TYPE,
