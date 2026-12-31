@@ -1,0 +1,22 @@
+plugins {
+    id 'net.neoforged.moddev' version '1.0.11'
+}
+
+version = '1.0.0'
+group = 'ru.nicopo.nefilim'
+base { archivesName = 'Nefilim' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = '21.4.137'
+    runs {
+        client { client() }
+        server { server() }
+    }
+    mods { nefilim { sourceSet sourceSets.main } }
+}
+
+dependencies {
+    implementation 'software.bernie.geckolib:geckolib-neoforge-1.21.4:4.8.5'
+}
